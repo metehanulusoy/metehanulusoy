@@ -21,22 +21,11 @@
   raster asset ships right now: the city GIF that prompted it is gone, but the
   ceiling is what stops the next unoptimised drop-in.
 
-  The AniList panel is drawn by scripts/build_anilist_card.py rather than pulled
-  from img.anili.st. That service reads User.statistics, and on this account the
-  aggregate is stuck at zero — 25 completed entries with progress on 24 of them,
-  and count/episodesWatched/minutesWatched have all reported 0 for over eight
-  hours. MediaListCollection returns the real rows, so the panel counts those.
-
   The two stat cards are matched by aspect ratio, not by eye. The stats card is
   fixed at 495x195 and ignores card_width entirely; top-langs honours it but adds
   50 to whatever you ask for. card_width=369 therefore yields 419x165, whose
   ratio lands within 0.001 of the stats card — so at equal display widths the two
   render the same height and their top and bottom edges line up.
-
-  The covers are embedded as base64 JPEGs, not linked: an SVG inside the <img>
-  GitHub renders it in is its own document and browsers block its outbound
-  requests, so s4.anilist.co URLs would draw an empty grid. Thumbnail size and
-  JPEG quality are set to keep the file under the 120 KB ceiling.
 
   Every animation rests in a readable state under prefers-reduced-motion and
   none uses <script>, which never runs inside the <img> GitHub renders these in.
@@ -70,10 +59,6 @@
 <p align="center">
   <img width="49.7%" src="https://github-readme-stats-eight-theta.vercel.app/api?username=metehanulusoy&show_icons=true&theme=synthwave&hide_border=true&bg_color=1a0b2e&title_color=FF6B9D&text_color=f7e8ff&icon_color=C56CF0&rank_icon=github" alt="Stars, commits, pull requests and issues">
   <img width="49.7%" src="https://github-readme-stats-eight-theta.vercel.app/api/top-langs/?username=metehanulusoy&layout=compact&theme=synthwave&hide_border=true&bg_color=1a0b2e&title_color=FF6B9D&text_color=f7e8ff&langs_count=6&card_width=369" alt="Most used languages">
-</p>
-
-<p align="center">
-  <a href="https://anilist.co/user/metmete"><img width="100%" src="assets/anilist.svg" alt="Anime I have finished, counted from my AniList list"></a>
 </p>
 
 <p align="center"><img src="https://visitor-badge.laobi.icu/badge?page_id=metehanulusoy.metehanulusoy&left_text=PROFILE%20VIEWS&left_color=%231a0b2e&right_color=%23FF6B9D" alt="Profile views"></p>
