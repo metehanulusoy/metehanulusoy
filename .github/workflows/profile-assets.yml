@@ -70,32 +70,46 @@ jobs:
       cancel-in-progress: false
     env:
       CARD_STYLE: theme=synthwave&hide_border=true&disable_animations=true&bg_color=1a0b2e&title_color=FF6B9D&text_color=f7e8ff&icon_color=C56CF0
+      # A fine-grained PAT limited to public repositories, read-only. The built-in
+      # GITHUB_TOKEN only sees this repository, so it counts none of the pull
+      # requests, issues or contributions made elsewhere (100 PRs rendered as 5).
+      STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
 
     steps:
+      # Without the token the cards would be redrawn with those undercounted
+      # numbers, so the job leaves the committed cards alone instead.
+      - name: Require STATS_TOKEN
+        if: env.STATS_TOKEN == ''
+        run: echo "::warning::STATS_TOKEN secret is not set; stat cards were not refreshed."
+
       - name: Check out profile source
+        if: env.STATS_TOKEN != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # fail_on_error keeps the last good card on a rate limit instead of
       # committing the renderer's "Something went wrong" card over it.
       - name: Render stats card
+        if: env.STATS_TOKEN != ''
         uses: readme-tools/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
         with:
           card: stats
           options: username=metehanulusoy&show_icons=true&rank_icon=github&${{ env.CARD_STYLE }}
           path: cards/stats.svg
-          token: ${{ github.token }}
+          token: ${{ env.STATS_TOKEN }}
           fail_on_error: "true"
 
       - name: Render top languages card
+        if: env.STATS_TOKEN != ''
         uses: readme-tools/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
         with:
           card: top-langs
           options: username=metehanulusoy&layout=compact&langs_count=6&card_width=395&${{ env.CARD_STYLE }}
           path: cards/top-langs.svg
-          token: ${{ github.token }}
+          token: ${{ env.STATS_TOKEN }}
           fail_on_error: "true"
 
       - name: Commit changed cards
+        if: env.STATS_TOKEN != ''
         run: |
           git add cards
           if git diff --cached --quiet; then
