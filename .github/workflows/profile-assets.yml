@@ -1,4 +1,4 @@
-name: Validate profile assets
+name: Profile assets
 
 # The Synthwave design draws everything from hand-written SVGs in assets/ and from
 # live third-party URLs, so nothing needs generating any more. The nightly job that
@@ -15,13 +15,20 @@ name: Validate profile assets
 # history of this file (they were pinned and working) and reference the file from
 # the output branch in README.md.
 
+# The two stat cards are the exception: the `cards` job renders them nightly with
+# the github-readme-stats action into cards/ and commits only when a number moved.
+# Public github-readme-stats instances kept getting paused, which blanked them.
+
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
   push:
     branches: [master]
     paths:
       - "assets/**"
       - "scripts/**"
+      - "cards/**"
       - "README.md"
       - ".github/workflows/profile-assets.yml"
 
@@ -34,6 +41,7 @@ concurrency:
 
 jobs:
   validate:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -50,3 +58,51 @@ jobs:
         run: |
           python -m compileall -q scripts
           python scripts/validate_assets.py
+
+  cards:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: cards
+      cancel-in-progress: false
+    env:
+      CARD_STYLE: theme=synthwave&hide_border=true&disable_animations=true&bg_color=1a0b2e&title_color=FF6B9D&text_color=f7e8ff&icon_color=C56CF0
+
+    steps:
+      - name: Check out profile source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # fail_on_error keeps the last good card on a rate limit instead of
+      # committing the renderer's "Something went wrong" card over it.
+      - name: Render stats card
+        uses: readme-tools/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=metehanulusoy&show_icons=true&rank_icon=github&${{ env.CARD_STYLE }}
+          path: cards/stats.svg
+          token: ${{ github.token }}
+          fail_on_error: "true"
+
+      - name: Render top languages card
+        uses: readme-tools/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=metehanulusoy&layout=compact&langs_count=6&card_width=395&${{ env.CARD_STYLE }}
+          path: cards/top-langs.svg
+          token: ${{ github.token }}
+          fail_on_error: "true"
+
+      - name: Commit changed cards
+        run: |
+          git add cards
+          if git diff --cached --quiet; then
+            echo "cards unchanged"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(cards): refresh stats cards"
+          git push
